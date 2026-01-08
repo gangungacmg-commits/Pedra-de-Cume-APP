@@ -5,8 +5,8 @@ import { relations } from "drizzle-orm";
 
 // === Enums ===
 export const userRoles = ["admin", "pastor", "treasurer"] as const;
-export const memberTypes = ["member", "congregant", "visitor"] as const;
-export const contributionTypes = ["tithe", "offering", "periodic", "monthly", "special"] as const;
+export const memberTypes = ["membro", "congregado", "visitante"] as const;
+export const contributionTypes = ["dizimo", "oferta", "periodica", "mensal", "especial"] as const;
 
 // === Users Table ===
 export const users = pgTable("users", {
@@ -26,8 +26,8 @@ export const members = pgTable("members", {
   fullName: text("full_name").notNull(),
   phone: text("phone"),
   address: text("address"),
-  department: text("department"), // e.g., Youth, Choir, etc.
-  memberType: text("member_type", { enum: memberTypes }).notNull().default("member"),
+  department: text("department"), // e.g., Louvor, Jovens, etc.
+  memberType: text("member_type", { enum: memberTypes }).notNull().default("membro"),
   createdAt: timestamp("created_at").defaultNow(),
   active: boolean("active").default(true),
 });
