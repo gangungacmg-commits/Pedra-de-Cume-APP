@@ -1,7 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertMemberSchema, InsertMember } from "@shared/schema";
-import { useCreateMember, useUpdateMember } from "@/hooks/use-members";
+import { insertMemberSchema, Member, MemberType, Pastor, Officio } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -27,25 +26,33 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface MemberFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  memberToEdit?: (InsertMember & { id: number }) | null;
+  memberToEdit?: Member | null;
 }
 
 export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps) {
-  const createMutation = useCreateMember();
-  const updateMutation = useUpdateMember();
+  const { toast } = useToast();
+  
+  const { data: memberTypes } = useQuery<MemberType[]>({ queryKey: ["/api/config/member-types"] });
+  const { data: pastores } = useQuery<Pastor[]>({ queryKey: ["/api/config/pastores"] });
+  const { data: officios } = useQuery<Officio[]>({ queryKey: ["/api/config/officios"] });
 
-  const form = useForm<InsertMember>({
+  const form = useForm({
     resolver: zodResolver(insertMemberSchema),
     defaultValues: {
       fullName: "",
       phone: "",
       address: "",
       department: "",
-      memberType: "member",
+      memberTypeId: undefined as any,
+      officioId: undefined as any,
+      pastorId: undefined as any,
       active: true,
     },
   });
@@ -57,8 +64,10 @@ export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps
         phone: memberToEdit.phone || "",
         address: memberToEdit.address || "",
         department: memberToEdit.department || "",
-        memberType: memberToEdit.memberType,
-        active: memberToEdit.active,
+        memberTypeId: memberToEdit.memberTypeId || undefined,
+        officioId: memberToEdit.officioId || undefined,
+        pastorId: memberToEdit.pastorId || undefined,
+        active: memberToEdit.active || true,
       });
     } else {
       form.reset({
@@ -66,41 +75,44 @@ export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps
         phone: "",
         address: "",
         department: "",
-        memberType: "member",
+        memberTypeId: undefined,
+        officioId: undefined,
+        pastorId: undefined,
         active: true,
       });
     }
   }, [memberToEdit, form, open]);
 
-  const onSubmit = (data: InsertMember) => {
-    if (memberToEdit) {
-      updateMutation.mutate(
-        { id: memberToEdit.id, ...data },
-        { onSuccess: () => onOpenChange(false) }
-      );
-    } else {
-      createMutation.mutate(data, { onSuccess: () => onOpenChange(false) });
+  const mutation = useMutation({
+    mutationFn: async (data: any) => {
+      const method = memberToEdit ? "PUT" : "POST";
+      const url = memberToEdit ? `/api/members/${memberToEdit.id}` : "/api/members";
+      const res = await apiRequest(method, url, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/members"] });
+      toast({ title: "Sucesso", description: `Membro ${memberToEdit ? "atualizado" : "criado"} com sucesso.` });
+      onOpenChange(false);
     }
-  };
-
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>{memberToEdit ? "Edit Member" : "Add New Member"}</DialogTitle>
+          <DialogTitle>{memberToEdit ? "Editar Membro" : "Novo Membro"}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-4">
             <FormField
               control={form.control}
               name="fullName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Full Name</FormLabel>
+                  <FormLabel>Nome Completo</FormLabel>
                   <FormControl>
-                    <Input placeholder="John Doe" {...field} />
+                    <Input {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -113,9 +125,9 @@ export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone</FormLabel>
+                    <FormLabel>Telefone</FormLabel>
                     <FormControl>
-                      <Input placeholder="(555) 555-5555" {...field} value={field.value || ""} />
+                      <Input {...field} value={field.value || ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -123,20 +135,76 @@ export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps
               />
               <FormField
                 control={form.control}
-                name="memberType"
+                name="memberTypeId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Type</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormLabel>Tipo de Membro</FormLabel>
+                    <Select 
+                      onValueChange={(v) => field.onChange(parseInt(v))} 
+                      value={field.value?.toString()}
+                    >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select type" />
+                          <SelectValue placeholder="Selecione..." />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="member">Member</SelectItem>
-                        <SelectItem value="congregant">Congregant</SelectItem>
-                        <SelectItem value="visitor">Visitor</SelectItem>
+                        {memberTypes?.map((t) => (
+                          <SelectItem key={t.id} value={t.id.toString()}>{t.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="officioId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Ofício</FormLabel>
+                    <Select 
+                      onValueChange={(v) => field.onChange(parseInt(v))} 
+                      value={field.value?.toString()}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {officios?.map((o) => (
+                          <SelectItem key={o.id} value={o.id.toString()}>{o.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="pastorId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Pastor Responsável</FormLabel>
+                    <Select 
+                      onValueChange={(v) => field.onChange(parseInt(v))} 
+                      value={field.value?.toString()}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {pastores?.map((p) => (
+                          <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -150,9 +218,9 @@ export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps
               name="department"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Department</FormLabel>
+                  <FormLabel>Departamento</FormLabel>
                   <FormControl>
-                    <Input placeholder="Choir, Youth, etc." {...field} value={field.value || ""} />
+                    <Input {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -164,9 +232,9 @@ export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps
               name="address"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Address</FormLabel>
+                  <FormLabel>Endereço</FormLabel>
                   <FormControl>
-                    <Input placeholder="123 Main St" {...field} value={field.value || ""} />
+                    <Input {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -175,10 +243,10 @@ export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps
 
             <DialogFooter className="pt-4">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+                Cancelar
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? "Saving..." : memberToEdit ? "Update Member" : "Add Member"}
+              <Button type="submit" disabled={mutation.isPending}>
+                {mutation.isPending ? "Salvando..." : memberToEdit ? "Atualizar" : "Criar"}
               </Button>
             </DialogFooter>
           </form>

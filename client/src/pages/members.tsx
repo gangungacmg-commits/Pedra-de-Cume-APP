@@ -1,10 +1,10 @@
-import { useMembers, useDeleteMember } from "@/hooks/use-members";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Pencil, Trash2, MoreHorizontal } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, MoreHorizontal, UserCheck, UserMinus } from "lucide-react";
 import { useState } from "react";
 import { MemberForm } from "@/components/member-form";
-import { InsertMember } from "@shared/schema";
+import { Member } from "@shared/schema";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,16 +21,28 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function MembersPage() {
-  const { data: members, isLoading } = useMembers();
-  const deleteMutation = useDeleteMember();
+  const { toast } = useToast();
+  const { data: members, isLoading } = useQuery<any[]>({ queryKey: ["/api/members"] });
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingMember, setEditingMember] = useState<(InsertMember & { id: number }) | null>(null);
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/members/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/members"] });
+      toast({ title: "Sucesso", description: "Membro removido permanentemente." });
+    }
+  });
 
   const filteredMembers = members?.filter(member => 
     member.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -48,65 +60,61 @@ export default function MembersPage() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = () => {
-    if (deleteId) {
-      deleteMutation.mutate(deleteId);
-      setDeleteId(null);
-    }
-  };
-
   if (isLoading) return <MembersSkeleton />;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900 font-display">Members</h2>
-          <p className="text-slate-500 mt-1">Manage congregation and visitors</p>
+          <h1 className="text-3xl font-bold tracking-tight">Membros</h1>
+          <p className="text-muted-foreground mt-1">Gestão da congregação e visitantes</p>
         </div>
-        <Button 
-          onClick={handleCreate}
-          className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/25 rounded-xl"
-        >
-          <Plus className="mr-2 h-4 w-4" /> Add Member
+        <Button onClick={handleCreate}>
+          <Plus className="mr-2 h-4 w-4" /> Novo Membro
         </Button>
       </div>
 
-      <Card className="border-slate-200 shadow-sm">
+      <Card>
         <CardHeader className="pb-4">
           <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search by name, phone, or department..."
-              className="pl-9 max-w-sm bg-slate-50 border-slate-200"
+              placeholder="Buscar por nome, telefone ou departamento..."
+              className="pl-9 max-w-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border border-slate-200 overflow-hidden">
+          <div className="rounded-md border overflow-hidden">
             <table className="w-full text-sm text-left">
-              <thead className="text-xs text-slate-500 uppercase bg-slate-50">
+              <thead className="text-xs text-muted-foreground uppercase bg-muted/50">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Name</th>
-                  <th className="px-4 py-3 font-medium">Type</th>
-                  <th className="px-4 py-3 font-medium">Department</th>
-                  <th className="px-4 py-3 font-medium">Phone</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                  <th className="px-4 py-3 font-medium">Nome</th>
+                  <th className="px-4 py-3 font-medium">Tipo</th>
+                  <th className="px-4 py-3 font-medium">Ofício</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
+              <tbody className="divide-y bg-card">
                 {filteredMembers?.map((member) => (
-                  <tr key={member.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-4 py-3 font-medium text-slate-900">{member.fullName}</td>
+                  <tr key={member.id} className="hover:bg-muted/30 transition-colors">
+                    <td className="px-4 py-3 font-medium">{member.fullName}</td>
+                    <td className="px-4 py-3">{member.memberType?.name || "-"}</td>
+                    <td className="px-4 py-3">{member.officio?.name || "-"}</td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 capitalize">
-                        {member.memberType}
-                      </span>
+                      {member.active ? (
+                        <span className="flex items-center text-green-600 gap-1">
+                          <UserCheck className="h-3 w-3" /> Ativo
+                        </span>
+                      ) : (
+                        <span className="flex items-center text-muted-foreground gap-1">
+                          <UserMinus className="h-3 w-3" /> Inativo
+                        </span>
+                      )}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{member.department || "-"}</td>
-                    <td className="px-4 py-3 text-slate-600">{member.phone || "-"}</td>
                     <td className="px-4 py-3 text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -116,13 +124,13 @@ export default function MembersPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => handleEdit(member)}>
-                            <Pencil className="mr-2 h-4 w-4" /> Edit
+                            <Pencil className="mr-2 h-4 w-4" /> Editar
                           </DropdownMenuItem>
                           <DropdownMenuItem 
-                            className="text-red-600 focus:text-red-600 focus:bg-red-50"
+                            className="text-destructive focus:text-destructive"
                             onClick={() => setDeleteId(member.id)}
                           >
-                            <Trash2 className="mr-2 h-4 w-4" /> Delete
+                            <Trash2 className="mr-2 h-4 w-4" /> Excluir
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -131,8 +139,8 @@ export default function MembersPage() {
                 ))}
                 {filteredMembers?.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                      No members found matching your search.
+                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                      Nenhum membro encontrado.
                     </td>
                   </tr>
                 )}
@@ -151,18 +159,21 @@ export default function MembersPage() {
       <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the member and associated records.
+              Esta ação é permanente e excluirá todos os registros associados a este membro.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction 
-              onClick={handleDelete}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              onClick={() => {
+                if (deleteId) deleteMutation.mutate(deleteId);
+                setDeleteId(null);
+              }}
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
             >
-              Delete
+              Excluir
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -179,9 +190,9 @@ function MembersSkeleton() {
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-4 w-64" />
         </div>
-        <Skeleton className="h-10 w-32 rounded-xl" />
+        <Skeleton className="h-10 w-32" />
       </div>
-      <Skeleton className="h-[600px] w-full rounded-xl" />
+      <Skeleton className="h-[600px] w-full" />
     </div>
   );
 }

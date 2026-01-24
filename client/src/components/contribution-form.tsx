@@ -1,43 +1,16 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertContributionSchema, InsertContribution } from "@shared/schema";
-import { useCreateContribution } from "@/hooks/use-contributions";
-import { useMembers } from "@/hooks/use-members";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { insertContributionSchema, contributionCategory, contributionTypes, Member } from "@shared/schema";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { z } from "zod";
-
-// Create a schema that accepts a string for amount (for user input)
-// then transforms it to cents for the API
-const formSchema = insertContributionSchema.extend({
-  amount: z.coerce.number().min(0.01, "Amount must be greater than 0"),
-  memberId: z.coerce.number(), // Ensure it's treated as number
-});
-
-type FormValues = z.infer<typeof formSchema>;
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 interface ContributionFormProps {
   open: boolean;
@@ -45,64 +18,70 @@ interface ContributionFormProps {
 }
 
 export function ContributionForm({ open, onOpenChange }: ContributionFormProps) {
-  const createMutation = useCreateContribution();
-  const { data: members } = useMembers();
+  const { toast } = useToast();
+  const { data: members } = useQuery<Member[]>({ queryKey: ["/api/members"] });
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+  const form = useForm({
+    resolver: zodResolver(insertContributionSchema),
     defaultValues: {
+      memberId: undefined as any,
+      category: "VALOR",
       amount: 0,
+      materialDescription: "",
+      quantity: "",
+      type: "oferta",
       date: new Date().toISOString().split("T")[0],
-      type: "tithe",
-      notes: "",
-    },
+      notes: ""
+    }
   });
 
-  const onSubmit = (data: FormValues) => {
-    // Convert dollars to cents before sending
-    const payload: InsertContribution = {
-      ...data,
-      amount: Math.round(data.amount * 100),
-      memberId: data.memberId ? data.memberId : undefined,
-    };
-    
-    createMutation.mutate(payload, { 
-      onSuccess: () => {
-        form.reset();
-        onOpenChange(false);
+  const category = form.watch("category");
+
+  const mutation = useMutation({
+    mutationFn: async (data: any) => {
+      const payload = { ...data };
+      if (payload.category === "VALOR") {
+        payload.amount = Math.round(parseFloat(data.amount) * 100);
+        payload.materialDescription = null;
+        payload.quantity = null;
+      } else {
+        payload.amount = null;
       }
-    });
-  };
+      const res = await apiRequest("POST", "/api/contributions", payload);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/contributions"] });
+      toast({ title: "Sucesso", description: "Contribuição registrada com sucesso." });
+      form.reset();
+      onOpenChange(false);
+    }
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>New Contribution</DialogTitle>
+          <DialogTitle>Nova Contribuição</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            
+          <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-4">
             <FormField
               control={form.control}
               name="memberId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Member (Optional)</FormLabel>
-                  <Select 
-                    onValueChange={(val) => field.onChange(val ? parseInt(val) : undefined)} 
-                    // value={field.value?.toString() || ""}
-                  >
+                  <FormLabel>Membro</FormLabel>
+                  <Select onValueChange={(v) => field.onChange(parseInt(v))} value={field.value?.toString()}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select member..." />
+                        <SelectValue placeholder="Selecione um membro" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {members?.map((member) => (
-                        <SelectItem key={member.id} value={member.id.toString()}>
-                          {member.fullName}
-                        </SelectItem>
+                      {members?.map((m) => (
+                        <SelectItem key={m.id} value={m.id.toString()}>{m.fullName}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -114,18 +93,21 @@ export function ContributionForm({ open, onOpenChange }: ContributionFormProps) 
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="amount"
+                name="category"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Amount ($)</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="number" 
-                        step="0.01" 
-                        placeholder="0.00" 
-                        {...field} 
-                      />
-                    </FormControl>
+                    <FormLabel>Categoria</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="VALOR">Monetária (Valor)</SelectItem>
+                        <SelectItem value="MATERIAL">Material</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -136,19 +118,17 @@ export function ContributionForm({ open, onOpenChange }: ContributionFormProps) 
                 name="type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Type</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormLabel>Tipo</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select type" />
+                          <SelectValue />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="tithe">Tithe</SelectItem>
-                        <SelectItem value="offering">Offering</SelectItem>
-                        <SelectItem value="periodic">Periodic</SelectItem>
-                        <SelectItem value="monthly">Monthly</SelectItem>
-                        <SelectItem value="special">Special</SelectItem>
+                        {contributionTypes.map((t) => (
+                          <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -157,12 +137,57 @@ export function ContributionForm({ open, onOpenChange }: ContributionFormProps) 
               />
             </div>
 
+            {category === "VALOR" ? (
+              <FormField
+                control={form.control}
+                name="amount"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Valor (R$)</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.01" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ) : (
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="materialDescription"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Descrição do Material</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Ex: Cesta básica..." />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="quantity"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Quantidade</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Ex: 2 unidades..." />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
+
             <FormField
               control={form.control}
               name="date"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Date</FormLabel>
+                  <FormLabel>Data</FormLabel>
                   <FormControl>
                     <Input type="date" {...field} />
                   </FormControl>
@@ -176,9 +201,9 @@ export function ContributionForm({ open, onOpenChange }: ContributionFormProps) 
               name="notes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Notes</FormLabel>
+                  <FormLabel>Observações</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Optional details..." {...field} value={field.value || ""} />
+                    <Textarea {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -187,10 +212,11 @@ export function ContributionForm({ open, onOpenChange }: ContributionFormProps) 
 
             <DialogFooter className="pt-4">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+                Cancelar
               </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? "Recording..." : "Record Contribution"}
+              <Button type="submit" disabled={mutation.isPending}>
+                {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Registrar Contribuição
               </Button>
             </DialogFooter>
           </form>
