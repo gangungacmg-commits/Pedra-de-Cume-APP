@@ -9,8 +9,50 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // Setup Passport Auth
   setupAuth(app);
+
+  // === Config ===
+  app.get(api.config.memberTypes.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    res.json(await storage.getMemberTypes());
+  });
+  app.post(api.config.memberTypes.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    res.status(201).json(await storage.createMemberType(req.body));
+  });
+  app.delete(api.config.memberTypes.delete.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    await storage.deleteMemberType(Number(req.params.id));
+    res.sendStatus(200);
+  });
+
+  app.get(api.config.pastores.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    res.json(await storage.getPastores());
+  });
+  app.post(api.config.pastores.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    res.status(201).json(await storage.createPastor(req.body));
+  });
+  app.delete(api.config.pastores.delete.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    await storage.deletePastor(Number(req.params.id));
+    res.sendStatus(200);
+  });
+
+  app.get(api.config.officios.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    res.json(await storage.getOfficios());
+  });
+  app.post(api.config.officios.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    res.status(201).json(await storage.createOfficio(req.body));
+  });
+  app.delete(api.config.officios.delete.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).send();
+    await storage.deleteOfficio(Number(req.params.id));
+    res.sendStatus(200);
+  });
 
   // === Members ===
   app.get(api.members.list.path, async (req, res) => {
@@ -22,7 +64,7 @@ export async function registerRoutes(
   app.get(api.members.get.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).send();
     const member = await storage.getMember(Number(req.params.id));
-    if (!member) return res.status(404).json({ message: "Member not found" });
+    if (!member) return res.status(404).json({ message: "Membro não encontrado" });
     res.json(member);
   });
 
@@ -33,9 +75,7 @@ export async function registerRoutes(
       const member = await storage.createMember(input);
       res.status(201).json(member);
     } catch (err) {
-      if (err instanceof z.ZodError) {
-        return res.status(400).json({ message: err.errors[0].message });
-      }
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
       throw err;
     }
   });
@@ -47,9 +87,7 @@ export async function registerRoutes(
       const member = await storage.updateMember(Number(req.params.id), input);
       res.json(member);
     } catch (err) {
-      if (err instanceof z.ZodError) {
-        return res.status(400).json({ message: err.errors[0].message });
-      }
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
       throw err;
     }
   });
@@ -67,6 +105,7 @@ export async function registerRoutes(
       memberId: req.query.memberId ? Number(req.query.memberId) : undefined,
       startDate: req.query.startDate as string,
       endDate: req.query.endDate as string,
+      category: req.query.category as string,
     };
     const contributions = await storage.getContributions(filters);
     res.json(contributions);
@@ -79,9 +118,7 @@ export async function registerRoutes(
       const contribution = await storage.createContribution(input);
       res.status(201).json(contribution);
     } catch (err) {
-      if (err instanceof z.ZodError) {
-        return res.status(400).json({ message: err.errors[0].message });
-      }
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
       throw err;
     }
   });
@@ -99,34 +136,18 @@ export async function registerRoutes(
     res.json(stats);
   });
 
-  // Seed data
   seedDatabase();
-
   return httpServer;
 }
 
 async function seedDatabase() {
-  // Check if we have users, if not create default admin
   const admin = await storage.getUserByUsername("admin");
   if (!admin) {
-    console.log("Seeding admin user...");
     await storage.createUser({
       username: "admin",
-      password: "admin123", // In a real app this would be hashed
-      fullName: "System Administrator",
+      password: "admin123",
+      fullName: "Administrador do Sistema",
       role: "admin"
     });
-  }
-
-  // Check if members exist
-  const members = await storage.getMembers();
-  if (members.length === 0) {
-    console.log("Seeding members and contributions...");
-    const m1 = await storage.createMember({ fullName: "João Silva", phone: "123456789", address: "Rua A", department: "Music", memberType: "member" });
-    const m2 = await storage.createMember({ fullName: "Maria Santos", phone: "987654321", address: "Rua B", department: "Youth", memberType: "member" });
-    
-    // Seed contributions
-    await storage.createContribution({ memberId: m1.id, amount: 10000, date: new Date().toISOString().split('T')[0], type: "tithe", notes: "January Tithe" });
-    await storage.createContribution({ memberId: m2.id, amount: 5000, date: new Date().toISOString().split('T')[0], type: "offering", notes: "Sunday Offering" });
   }
 }

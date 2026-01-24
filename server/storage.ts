@@ -1,87 +1,87 @@
 import { db } from "./db";
 import {
-  users, members, contributions,
+  users, members, contributions, memberTypes, pastores, officios,
   type User, type InsertUser,
   type Member, type InsertMember,
   type Contribution, type InsertContribution,
+  type MemberType, type Pastor, type Officio,
   type DashboardStats
 } from "@shared/schema";
 import { eq, and, gte, lte, sql, desc } from "drizzle-orm";
 
 export interface IStorage {
-  // Users
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
 
-  // Members
-  getMembers(): Promise<Member[]>;
+  getMembers(): Promise<any[]>;
   getMember(id: number): Promise<Member | undefined>;
   createMember(member: InsertMember): Promise<Member>;
   updateMember(id: number, member: Partial<InsertMember>): Promise<Member>;
   deleteMember(id: number): Promise<void>;
 
-  // Contributions
-  getContributions(filters?: { memberId?: number; startDate?: string; endDate?: string }): Promise<(Contribution & { member: Member | null })[]>;
+  getContributions(filters?: { memberId?: number; startDate?: string; endDate?: string; category?: string }): Promise<any[]>;
   createContribution(contribution: InsertContribution): Promise<Contribution>;
   deleteContribution(id: number): Promise<void>;
 
-  // Stats
   getDashboardStats(): Promise<DashboardStats>;
+
+  getMemberTypes(): Promise<MemberType[]>;
+  createMemberType(data: any): Promise<MemberType>;
+  deleteMemberType(id: number): Promise<void>;
+
+  getPastores(): Promise<Pastor[]>;
+  createPastor(data: any): Promise<Pastor>;
+  deletePastor(id: number): Promise<void>;
+
+  getOfficios(): Promise<Officio[]>;
+  createOfficio(data: any): Promise<Officio>;
+  deleteOfficio(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
-  // Users
   async getUser(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
-
   async getUserByUsername(username: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.username, username));
     return user;
   }
-
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
-  // Members
-  async getMembers(): Promise<Member[]> {
-    return await db.select().from(members).orderBy(members.fullName);
+  async getMembers(): Promise<any[]> {
+    return await db.query.members.findMany({
+      with: { memberType: true, officio: true, pastor: true },
+      orderBy: [members.fullName],
+    });
   }
-
   async getMember(id: number): Promise<Member | undefined> {
     const [member] = await db.select().from(members).where(eq(members.id, id));
     return member;
   }
-
   async createMember(insertMember: InsertMember): Promise<Member> {
     const [member] = await db.insert(members).values(insertMember).returning();
     return member;
   }
-
   async updateMember(id: number, updates: Partial<InsertMember>): Promise<Member> {
-    const [updated] = await db.update(members)
-      .set(updates)
-      .where(eq(members.id, id))
-      .returning();
+    const [updated] = await db.update(members).set(updates).where(eq(members.id, id)).returning();
     return updated;
   }
-
   async deleteMember(id: number): Promise<void> {
-    // Delete related contributions first to avoid FK error
     await db.delete(contributions).where(eq(contributions.memberId, id));
     await db.delete(members).where(eq(members.id, id));
   }
 
-  // Contributions
-  async getContributions(filters?: { memberId?: number; startDate?: string; endDate?: string }): Promise<(Contribution & { member: Member | null })[]> {
+  async getContributions(filters?: { memberId?: number; startDate?: string; endDate?: string; category?: string }): Promise<any[]> {
     const conditions = [];
     if (filters?.memberId) conditions.push(eq(contributions.memberId, filters.memberId));
     if (filters?.startDate) conditions.push(gte(contributions.date, filters.startDate));
     if (filters?.endDate) conditions.push(lte(contributions.date, filters.endDate));
+    if (filters?.category) conditions.push(eq(contributions.category, filters.category as any));
 
     return await db.query.contributions.findMany({
       where: conditions.length ? and(...conditions) : undefined,
@@ -89,17 +89,14 @@ export class DatabaseStorage implements IStorage {
       orderBy: [desc(contributions.date), desc(contributions.id)],
     });
   }
-
   async createContribution(insertContribution: InsertContribution): Promise<Contribution> {
     const [contribution] = await db.insert(contributions).values(insertContribution).returning();
     return contribution;
   }
-
   async deleteContribution(id: number): Promise<void> {
     await db.delete(contributions).where(eq(contributions.id, id));
   }
 
-  // Stats
   async getDashboardStats(): Promise<DashboardStats> {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
@@ -108,15 +105,11 @@ export class DatabaseStorage implements IStorage {
     const monthlyResult = await db.select({
       sum: sql<number>`sum(${contributions.amount})`,
       count: sql<number>`count(*)`
-    })
-    .from(contributions)
-    .where(gte(contributions.date, startOfMonth));
+    }).from(contributions).where(and(gte(contributions.date, startOfMonth), eq(contributions.category, 'VALOR')));
 
     const yearlyResult = await db.select({
       sum: sql<number>`sum(${contributions.amount})`
-    })
-    .from(contributions)
-    .where(gte(contributions.date, startOfYear));
+    }).from(contributions).where(and(gte(contributions.date, startOfYear), eq(contributions.category, 'VALOR')));
 
     const recent = await db.query.contributions.findMany({
       limit: 5,
@@ -127,17 +120,12 @@ export class DatabaseStorage implements IStorage {
     const monthlyDataRaw = await db.select({
       month: sql<string>`to_char(${contributions.date}, 'Mon')`,
       total: sql<number>`sum(${contributions.amount})`
-    })
-    .from(contributions)
-    .groupBy(sql`to_char(${contributions.date}, 'Mon')`)
-    .limit(6);
+    }).from(contributions).where(eq(contributions.category, 'VALOR')).groupBy(sql`to_char(${contributions.date}, 'Mon')`).limit(6);
 
     const byTypeDataRaw = await db.select({
       type: contributions.type,
       value: sql<number>`sum(${contributions.amount})`
-    })
-    .from(contributions)
-    .groupBy(contributions.type);
+    }).from(contributions).where(eq(contributions.category, 'VALOR')).groupBy(contributions.type);
 
     return {
       totalMonth: Number(monthlyResult[0]?.sum || 0),
@@ -148,6 +136,18 @@ export class DatabaseStorage implements IStorage {
       byTypeData: byTypeDataRaw.map(d => ({ name: d.type, value: Number(d.value) }))
     };
   }
+
+  async getMemberTypes(): Promise<MemberType[]> { return await db.select().from(memberTypes).orderBy(memberTypes.name); }
+  async createMemberType(data: any): Promise<MemberType> { const [res] = await db.insert(memberTypes).values(data).returning(); return res; }
+  async deleteMemberType(id: number): Promise<void> { await db.delete(memberTypes).where(eq(memberTypes.id, id)); }
+
+  async getPastores(): Promise<Pastor[]> { return await db.select().from(pastores).orderBy(pastores.name); }
+  async createPastor(data: any): Promise<Pastor> { const [res] = await db.insert(pastores).values(data).returning(); return res; }
+  async deletePastor(id: number): Promise<void> { await db.delete(pastores).where(eq(pastores.id, id)); }
+
+  async getOfficios(): Promise<Officio[]> { return await db.select().from(officios).orderBy(officios.name); }
+  async createOfficio(data: any): Promise<Officio> { const [res] = await db.insert(officios).values(data).returning(); return res; }
+  async deleteOfficio(id: number): Promise<void> { await db.delete(officios).where(eq(officios.id, id)); }
 }
 
 export const storage = new DatabaseStorage();

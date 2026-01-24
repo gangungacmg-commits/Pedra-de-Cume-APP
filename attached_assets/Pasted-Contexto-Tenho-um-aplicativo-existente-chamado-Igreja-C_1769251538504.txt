@@ -1,0 +1,125 @@
+Contexto:
+Tenho um aplicativo existente chamado “Igreja-Contribuicoes-Gerenciamentode”, que faz gestão de membros e contribuições da igreja.
+O projeto já está funcional e preciso adicionar novas funcionalidades, mantendo a estrutura atual.
+
+🎯 Objetivo das Alterações
+
+Implemente as seguintes funcionalidades no projeto existente:
+
+1️⃣ Cadastro de Tipos de Membros
+
+Criar um CRUD para tipos de membros, por exemplo:
+
+Membro
+
+Obreiro
+
+Diácono
+
+Presbítero
+
+Pastor
+
+Visitante
+
+Requisitos:
+
+Tabela no banco de dados tipos_membros
+
+Campos: id, nome, descricao
+
+Formulário para cadastrar, listar, editar e remover
+
+Relacionar o tipo de membro ao cadastro de membros
+
+2️⃣ Cadastro do Nome do Pastor
+
+Criar uma funcionalidade para gerenciar pastores.
+
+Requisitos:
+
+Tabela pastores
+
+Campos: id, nome, telefone, igreja
+
+CRUD completo
+
+Possibilidade de associar um pastor à igreja ou aos membros
+
+3️⃣ Cadastro de Ofícios da Igreja
+
+Criar cadastro de ofícios (cargos ministeriais).
+
+Exemplos:
+
+Pastor
+
+Evangelista
+
+Diácono
+
+Presbítero
+
+Tesoureiro
+
+Secretário
+
+Requisitos:
+
+Tabela officios
+
+Campo: id, nome
+
+CRUD completo
+
+Permitir associar um ofício a um membro
+
+4️⃣ Tipos de Contribuições: Valor ou Material
+
+Atualizar o módulo de contribuições para suportar dois tipos:
+
+💰 Contribuição em Valor
+
+Valor monetário (decimal)
+
+Moeda configurável
+
+📦 Contribuição em Material
+
+Descrição do material (ex: arroz, cimento, cadeiras)
+
+Quantidade (opcional)
+
+Requisitos:
+
+Criar tabela tipos_contribuicoes com valores VALOR e MATERIAL
+
+Atualizar tabela contribuicoes
+
+O formulário deve mudar dinamicamente conforme o tipo escolhido
+
+Validar campos obrigatórios conforme o tipo
+
+🧱 Requisitos Técnicos
+
+Manter o padrão e estrutura do projeto atual
+
+Atualizar banco de dados (migrations ou scripts)
+
+Criar ou atualizar APIs (se houver)
+
+Atualizar frontend (formulários e listagens)
+
+Código limpo, organizado e comentado
+
+Não remover funcionalidades existentes
+
+📊 Extras (se possível)
+
+Relatórios separados por:
+
+Tipo de membro
+
+Tipo de contribuição (valor/material)
+
+Dashboard simples com totais
