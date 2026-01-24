@@ -71,7 +71,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteMember(id: number): Promise<void> {
-    // Ideally soft delete, but for simplicity:
+    // Delete related contributions first to avoid FK error
+    await db.delete(contributions).where(eq(contributions.memberId, id));
     await db.delete(members).where(eq(members.id, id));
   }
 
@@ -103,9 +104,7 @@ export class DatabaseStorage implements IStorage {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
     const startOfYear = new Date(now.getFullYear(), 0, 1).toISOString().split('T')[0];
-    const today = now.toISOString().split('T')[0];
 
-    // Current Month Total
     const monthlyResult = await db.select({
       sum: sql<number>`sum(${contributions.amount})`,
       count: sql<number>`count(*)`
@@ -113,23 +112,18 @@ export class DatabaseStorage implements IStorage {
     .from(contributions)
     .where(gte(contributions.date, startOfMonth));
 
-    // Yearly Total
     const yearlyResult = await db.select({
       sum: sql<number>`sum(${contributions.amount})`
     })
     .from(contributions)
     .where(gte(contributions.date, startOfYear));
 
-    // Recent
     const recent = await db.query.contributions.findMany({
       limit: 5,
       orderBy: [desc(contributions.date), desc(contributions.id)],
       with: { member: true }
     });
 
-    // Monthly Data (Last 6 months)
-    // Simplified for MVP: just getting raw data and grouping in JS if needed, or simple SQL grouping
-    // Using a simple aggregation for now.
     const monthlyDataRaw = await db.select({
       month: sql<string>`to_char(${contributions.date}, 'Mon')`,
       total: sql<number>`sum(${contributions.amount})`
@@ -138,7 +132,6 @@ export class DatabaseStorage implements IStorage {
     .groupBy(sql`to_char(${contributions.date}, 'Mon')`)
     .limit(6);
 
-    // By Type
     const byTypeDataRaw = await db.select({
       type: contributions.type,
       value: sql<number>`sum(${contributions.amount})`

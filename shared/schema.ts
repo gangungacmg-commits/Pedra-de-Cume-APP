@@ -3,8 +3,8 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
 
-// === Enums ===
-export const userRoles = ["admin", "pastor", "treasurer"] as const;
+// === Enums (Traduzidos) ===
+export const userRoles = ["admin", "pastor", "tesoureiro"] as const;
 export const memberTypes = ["membro", "congregado", "visitante"] as const;
 export const contributionTypes = ["dizimo", "oferta", "periodica", "mensal", "especial"] as const;
 
@@ -14,7 +14,7 @@ export const users = pgTable("users", {
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
   fullName: text("full_name").notNull(),
-  role: text("role", { enum: userRoles }).notNull().default("treasurer"),
+  role: text("role", { enum: userRoles }).notNull().default("tesoureiro"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -26,7 +26,7 @@ export const members = pgTable("members", {
   fullName: text("full_name").notNull(),
   phone: text("phone"),
   address: text("address"),
-  department: text("department"), // e.g., Louvor, Jovens, etc.
+  department: text("department"), // ex: Louvor, Jovens, etc.
   memberType: text("member_type", { enum: memberTypes }).notNull().default("membro"),
   createdAt: timestamp("created_at").defaultNow(),
   active: boolean("active").default(true),
@@ -37,8 +37,8 @@ export const insertMemberSchema = createInsertSchema(members).omit({ id: true, c
 // === Contributions Table ===
 export const contributions = pgTable("contributions", {
   id: serial("id").primaryKey(),
-  memberId: integer("member_id").references(() => members.id),
-  amount: integer("amount").notNull(), // Stored in cents
+  memberId: integer("member_id").references(() => members.id, { onDelete: 'cascade' }),
+  amount: integer("amount").notNull(), // Centavos
   date: date("date").notNull(),
   type: text("type", { enum: contributionTypes }).notNull(),
   notes: text("notes"),
@@ -70,10 +70,8 @@ export type Contribution = typeof contributions.$inferSelect;
 export type InsertContribution = z.infer<typeof insertContributionSchema>;
 
 // === API Types ===
-// Contribution with Member details
 export type ContributionWithMember = Contribution & { member: Member | null };
 
-// Dashboard Stats
 export type DashboardStats = {
   totalMonth: number;
   totalYear: number;
