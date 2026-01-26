@@ -11,18 +11,28 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { z } from "zod";
 
 interface ContributionFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+// Custom schema for the form to handle string -> number transformation for amount
+const formSchema = insertContributionSchema.extend({
+  amount: z.preprocess((val) => {
+    if (typeof val === "string" && val === "") return 0;
+    if (typeof val === "string") return parseFloat(val);
+    return val;
+  }, z.number().nullable().optional()),
+});
+
 export function ContributionForm({ open, onOpenChange }: ContributionFormProps) {
   const { toast } = useToast();
   const { data: members } = useQuery<Member[]>({ queryKey: ["/api/members"] });
 
   const form = useForm({
-    resolver: zodResolver(insertContributionSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       memberId: undefined as any,
       category: "VALOR",
@@ -41,7 +51,7 @@ export function ContributionForm({ open, onOpenChange }: ContributionFormProps) 
     mutationFn: async (data: any) => {
       const payload = { ...data };
       if (payload.category === "VALOR") {
-        payload.amount = Math.round(parseFloat(data.amount) * 100);
+        payload.amount = Math.round((data.amount || 0) * 100);
         payload.materialDescription = null;
         payload.quantity = null;
       } else {
@@ -145,7 +155,13 @@ export function ContributionForm({ open, onOpenChange }: ContributionFormProps) 
                   <FormItem>
                     <FormLabel>Valor (R$)</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" {...field} />
+                      <Input 
+                        type="number" 
+                        step="0.01" 
+                        {...field} 
+                        onChange={(e) => field.onChange(e.target.value)}
+                        value={field.value ?? ""}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
