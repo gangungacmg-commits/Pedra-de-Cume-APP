@@ -47,6 +47,7 @@ export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps
     resolver: zodResolver(insertMemberSchema),
     defaultValues: {
       fullName: "",
+      email: "",
       phone: "",
       address: "",
       department: "",
@@ -61,6 +62,7 @@ export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps
     if (memberToEdit) {
       form.reset({
         fullName: memberToEdit.fullName,
+        email: memberToEdit.email,
         phone: memberToEdit.phone || "",
         address: memberToEdit.address || "",
         department: memberToEdit.department || "",
@@ -72,6 +74,7 @@ export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps
     } else {
       form.reset({
         fullName: "",
+        email: "",
         phone: "",
         address: "",
         department: "",
@@ -113,6 +116,20 @@ export function MemberForm({ open, onOpenChange, memberToEdit }: MemberFormProps
                   <FormLabel>Nome Completo</FormLabel>
                   <FormControl>
                     <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>E-mail</FormLabel>
+                  <FormControl>
+                    <Input type="email" placeholder="exemplo@igreja.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

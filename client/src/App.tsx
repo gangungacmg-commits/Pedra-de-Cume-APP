@@ -9,15 +9,17 @@ import Dashboard from "@/pages/dashboard";
 import Members from "@/pages/members";
 import Contributions from "@/pages/contributions";
 import Reports from "@/pages/reports";
+import CashPage from "@/pages/cash";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 import MemberTypesConfig from "@/pages/config/member-types";
 import PastoresConfig from "@/pages/config/pastores";
 import OfficiosConfig from "@/pages/config/officios";
+import ExpenseTypesConfig from "@/pages/config/expense-types";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
 
-function PrivateRoute({ component: Component, path }: { component: React.ComponentType, path: string }) {
+function PrivateRoute({ component: Component, path, roles }: { component: React.ComponentType<any>, path: string, roles?: string[] }) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
@@ -30,6 +32,10 @@ function PrivateRoute({ component: Component, path }: { component: React.Compone
 
   if (!user) {
     return <Login />;
+  }
+
+  if (roles && !roles.includes(user.role)) {
+    return <Dashboard />; // Or an unauthorized page
   }
 
   return <Route path={path} component={Component} />;
@@ -47,12 +53,14 @@ function Router() {
             {user ? <Dashboard /> : <Login />}
           </Route>
           <PrivateRoute path="/" component={Dashboard} />
-          <PrivateRoute path="/members" component={Members} />
-          <PrivateRoute path="/contributions" component={Contributions} />
+          <PrivateRoute path="/members" component={Members} roles={["admin", "secretaria", "viewer"]} />
+          <PrivateRoute path="/contributions" component={Contributions} roles={["admin", "tesouraria", "viewer"]} />
+          <PrivateRoute path="/cash" component={CashPage} roles={["admin", "tesouraria", "viewer"]} />
           <PrivateRoute path="/reports" component={Reports} />
-          <PrivateRoute path="/config/member-types" component={MemberTypesConfig} />
-          <PrivateRoute path="/config/pastores" component={PastoresConfig} />
-          <PrivateRoute path="/config/officios" component={OfficiosConfig} />
+          <PrivateRoute path="/config/member-types" component={MemberTypesConfig} roles={["admin"]} />
+          <PrivateRoute path="/config/pastores" component={PastoresConfig} roles={["admin"]} />
+          <PrivateRoute path="/config/officios" component={OfficiosConfig} roles={["admin"]} />
+          <PrivateRoute path="/config/expense-types" component={ExpenseTypesConfig} roles={["admin", "tesouraria"]} />
           <Route component={NotFound} />
         </Switch>
       </main>

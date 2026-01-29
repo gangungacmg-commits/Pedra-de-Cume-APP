@@ -1,0 +1,183 @@
+OBJECTIVE OF THE NEW FEATURES
+
+1️⃣ Cash Management (Income and Expenses)
+
+Create a Church Cash Management financial module.
+
+📌 Requirements
+
+Record Income (offerings, tithes, donations)
+
+Record Expenses
+
+Automatic cash balance calculation
+
+📌 cash Table
+
+Fields:
+
+id
+
+type (INCOME | EXPENSE)
+
+description
+
+amount
+
+date
+
+user_id
+
+
+2️⃣ Expense Types
+
+Create a classification system for expenses.
+
+Examples:
+
+Water
+
+Electricity
+
+Internet
+
+Fuel
+
+Maintenance
+
+Social Aid
+
+
+📌 expense_types Table
+
+Fields:
+
+id
+
+name
+
+description
+
+
+Link expense_types to EXPENSE records in the cash module.
+
+
+3️⃣ Currency Type
+
+KZ (AOA – Angolan Kwanza)
+
+
+4️⃣ Mandatory Validations
+
+Apply frontend and backend validations:
+
+❌ Do not allow saving records with required fields empty
+
+❌ Do not allow negative or zero values
+
+Display clear error messages to the user
+
+
+Apply validations to:
+
+Member registration
+
+Contributions
+
+Cash
+
+Users
+
+Types (member, expense, contribution)
+
+5️⃣ User Management and Access Levels
+
+Create a user and permissions management system.
+
+📌 users Table
+
+Fields:
+
+id
+
+name
+
+email
+
+password (hashed)
+
+access_level
+
+
+📌 Access Levels
+
+ADMIN → full access
+
+TREASURY → cash and contributions
+
+SECRETARIAT → members and reports
+
+VIEWER → read-only access
+
+
+Apply access control to routes and screens.
+
+
+---
+
+6️⃣ Member Email Registration
+
+Update member registration:
+
+Mandatory field: email
+
+Validate email format
+
+
+7️⃣ Sending Reports and Receipts by Email
+
+Create functionality for automatic email sending.
+
+📧 Features
+
+Send member account statement
+
+Send contribution receipt
+
+Manual and automatic sending (optional)
+
+📌 Technical Requirements
+
+Use configurable SMTP (e.g. Gmail or own server)
+
+Simple and professional email templates
+
+Receipt or report in PDF format (if possible)
+
+🧱 GENERAL TECHNICAL RULES
+
+Maintain the current project architecture
+
+Create database migrations
+
+Organized, commented, and reusable code
+
+Do not remove existing functionalities
+
+Simple and functional user interface
+
+📊 EXTRAS (IF POSSIBLE)
+
+Daily, monthly, and annual cash reports
+
+Current balance visible on the dashboard
+
+Email sending history
+
+❗ IMPORTANT
+
+Do not recreate the project
+
+Only evolve the existing code
+
+Use the same current stack

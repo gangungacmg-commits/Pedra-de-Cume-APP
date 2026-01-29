@@ -1,10 +1,11 @@
 import { db } from "./db";
 import {
-  users, members, contributions, memberTypes, pastores, officios,
+  users, members, contributions, memberTypes, pastores, officios, expenseTypes, cash,
   type User, type InsertUser,
   type Member, type InsertMember,
   type Contribution, type InsertContribution,
   type MemberType, type Pastor, type Officio,
+  type ExpenseType, type Cash, type InsertCash,
   type DashboardStats
 } from "@shared/schema";
 import { eq, and, gte, lte, sql, desc } from "drizzle-orm";
@@ -37,6 +38,13 @@ export interface IStorage {
   getOfficios(): Promise<Officio[]>;
   createOfficio(data: any): Promise<Officio>;
   deleteOfficio(id: number): Promise<void>;
+
+  getExpenseTypes(): Promise<ExpenseType[]>;
+  createExpenseType(data: any): Promise<ExpenseType>;
+  deleteExpenseType(id: number): Promise<void>;
+
+  getCashTransactions(filters?: { startDate?: string; endDate?: string; type?: string }): Promise<any[]>;
+  createCashTransaction(data: InsertCash): Promise<Cash>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -111,6 +119,10 @@ export class DatabaseStorage implements IStorage {
       sum: sql<number>`sum(${contributions.amount})`
     }).from(contributions).where(and(gte(contributions.date, startOfYear), eq(contributions.category, 'VALOR')));
 
+    const incomeSum = await db.select({ sum: sql<number>`sum(${cash.amount})` }).from(cash).where(eq(cash.type, 'INCOME'));
+    const expenseSum = await db.select({ sum: sql<number>`sum(${cash.amount})` }).from(cash).where(eq(cash.type, 'EXPENSE'));
+    const cashBalance = Number(incomeSum[0]?.sum || 0) - Number(expenseSum[0]?.sum || 0);
+
     const recent = await db.query.contributions.findMany({
       limit: 5,
       orderBy: [desc(contributions.date), desc(contributions.id)],
@@ -131,6 +143,7 @@ export class DatabaseStorage implements IStorage {
       totalMonth: Number(monthlyResult[0]?.sum || 0),
       countMonth: Number(monthlyResult[0]?.count || 0),
       totalYear: Number(yearlyResult[0]?.sum || 0),
+      cashBalance,
       recentContributions: recent,
       monthlyData: monthlyDataRaw.map(d => ({ name: d.month, total: Number(d.total) })),
       byTypeData: byTypeDataRaw.map(d => ({ name: d.type, value: Number(d.value) }))
@@ -148,6 +161,27 @@ export class DatabaseStorage implements IStorage {
   async getOfficios(): Promise<Officio[]> { return await db.select().from(officios).orderBy(officios.name); }
   async createOfficio(data: any): Promise<Officio> { const [res] = await db.insert(officios).values(data).returning(); return res; }
   async deleteOfficio(id: number): Promise<void> { await db.delete(officios).where(eq(officios.id, id)); }
+
+  async getExpenseTypes(): Promise<ExpenseType[]> { return await db.select().from(expenseTypes).orderBy(expenseTypes.name); }
+  async createExpenseType(data: any): Promise<ExpenseType> { const [res] = await db.insert(expenseTypes).values(data).returning(); return res; }
+  async deleteExpenseType(id: number): Promise<void> { await db.delete(expenseTypes).where(eq(expenseTypes.id, id)); }
+
+  async getCashTransactions(filters?: { startDate?: string; endDate?: string; type?: string }): Promise<any[]> {
+    const conditions = [];
+    if (filters?.startDate) conditions.push(gte(cash.date, filters.startDate));
+    if (filters?.endDate) conditions.push(lte(cash.date, filters.endDate));
+    if (filters?.type) conditions.push(eq(cash.type, filters.type as any));
+
+    return await db.query.cash.findMany({
+      where: conditions.length ? and(...conditions) : undefined,
+      with: { user: true, expenseType: true },
+      orderBy: [desc(cash.date), desc(cash.id)],
+    });
+  }
+  async createCashTransaction(data: InsertCash): Promise<Cash> {
+    const [res] = await db.insert(cash).values(data).returning();
+    return res;
+  }
 }
 
 export const storage = new DatabaseStorage();

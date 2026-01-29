@@ -2,13 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { StatsCards } from "@/components/stats-cards";
 import { DashboardCharts } from "@/components/charts";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Wallet } from "lucide-react";
 import { useState } from "react";
 import { ContributionForm } from "@/components/contribution-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { Link } from "wouter";
 
 export default function DashboardPage() {
   const { data: stats, isLoading } = useQuery<any>({ queryKey: ["/api/stats"] });
@@ -24,9 +25,16 @@ export default function DashboardPage() {
           <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-muted-foreground mt-1">Resumo financeiro e atividades recentes</p>
         </div>
-        <Button onClick={() => setIsContributionModalOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" /> Nova Contribuição
-        </Button>
+        <div className="flex gap-2">
+          <Link href="/cash">
+            <Button variant="outline">
+              <Wallet className="mr-2 h-4 w-4" /> Gestão de Caixa
+            </Button>
+          </Link>
+          <Button onClick={() => setIsContributionModalOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" /> Nova Contribuição
+          </Button>
+        </div>
       </div>
 
       <StatsCards stats={stats} />
@@ -69,7 +77,7 @@ export default function DashboardPage() {
                     <td className="px-4 py-3">{contribution.category}</td>
                     <td className="px-4 py-3 text-right font-medium">
                       {contribution.category === "VALOR" 
-                        ? `R$ ${(contribution.amount / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+                        ? `KZ ${(contribution.amount / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
                         : `${contribution.materialDescription} (${contribution.quantity})`
                       }
                     </td>

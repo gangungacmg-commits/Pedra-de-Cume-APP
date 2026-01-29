@@ -19,7 +19,9 @@ import {
   Settings,
   UserCog,
   ShieldCheck,
-  Building
+  Building,
+  Wallet,
+  Receipt
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -31,16 +33,21 @@ export function AppSidebar() {
 
   const menuItems = [
     { title: "Dashboard", icon: LayoutDashboard, url: "/" },
-    { title: "Membros", icon: Users, url: "/members" },
-    { title: "Contribuições", icon: HandCoins, url: "/contributions" },
-    { title: "Relatórios", icon: FileText, url: "/reports" },
+    { title: "Membros", icon: Users, url: "/members", roles: ["admin", "secretaria", "viewer"] },
+    { title: "Contribuições", icon: HandCoins, url: "/contributions", roles: ["admin", "tesouraria", "viewer"] },
+    { title: "Caixa", icon: Wallet, url: "/cash", roles: ["admin", "tesouraria", "viewer"] },
+    { title: "Relatórios", icon: FileText, url: "/reports", roles: ["admin", "secretaria", "tesouraria", "viewer"] },
   ];
 
   const configItems = [
-    { title: "Tipos de Membros", icon: UserCog, url: "/config/member-types" },
-    { title: "Pastores", icon: ShieldCheck, url: "/config/pastores" },
-    { title: "Ofícios", icon: Building, url: "/config/officios" },
+    { title: "Tipos de Membros", icon: UserCog, url: "/config/member-types", roles: ["admin"] },
+    { title: "Pastores", icon: ShieldCheck, url: "/config/pastores", roles: ["admin"] },
+    { title: "Ofícios", icon: Building, url: "/config/officios", roles: ["admin"] },
+    { title: "Tipos de Despesa", icon: Receipt, url: "/config/expense-types", roles: ["admin", "tesouraria"] },
   ];
+
+  const filteredMenuItems = menuItems.filter(item => !item.roles || (user && item.roles.includes(user.role)));
+  const filteredConfigItems = configItems.filter(item => !item.roles || (user && item.roles.includes(user.role)));
 
   return (
     <Sidebar>
@@ -55,7 +62,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Menu Principal</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {menuItems.map((item) => (
+              {filteredMenuItems.map((item) => (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton 
                     asChild 
@@ -73,12 +80,12 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {user?.role === "admin" && (
+        {filteredConfigItems.length > 0 && (
           <SidebarGroup>
             <SidebarGroupLabel>Configurações</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {configItems.map((item) => (
+                {filteredConfigItems.map((item) => (
                   <SidebarMenuItem key={item.url}>
                     <SidebarMenuButton 
                       asChild 
