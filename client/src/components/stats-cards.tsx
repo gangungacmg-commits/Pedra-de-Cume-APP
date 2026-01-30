@@ -1,73 +1,70 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DashboardStats } from "@shared/schema";
-import { DollarSign, TrendingUp, Users, Calendar } from "lucide-react";
+import { TrendingUp, Users, Calendar, Wallet } from "lucide-react";
 
 interface StatsCardsProps {
   stats: DashboardStats;
 }
 
 export function StatsCards({ stats }: StatsCardsProps) {
-  const formatCurrency = (cents: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(cents / 100);
+  const formatCurrency = (val: number) => {
+    return (val / 100).toLocaleString('pt-AO', { 
+      style: 'currency', 
+      currency: 'AOA',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).replace('AOA', 'KZ');
   };
+
+  const cards = [
+    {
+      title: "Saldo em Caixa",
+      value: formatCurrency(stats.cashBalance),
+      icon: Wallet,
+      description: "Total disponível no momento",
+      color: "text-blue-600"
+    },
+    {
+      title: "Total do Mês",
+      value: formatCurrency(stats.totalMonth),
+      icon: TrendingUp,
+      description: "Contribuições monetárias",
+      color: "text-green-600"
+    },
+    {
+      title: "Total do Ano",
+      value: formatCurrency(stats.totalYear),
+      icon: Calendar,
+      description: "Total acumulado",
+      color: "text-orange-600"
+    },
+    {
+      title: "Contribuições",
+      value: stats.countMonth.toString(),
+      icon: Users,
+      description: "No mês atual",
+      color: "text-purple-600"
+    }
+  ];
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      <Card className="shadow-sm border-slate-200 hover:shadow-md transition-shadow">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium text-slate-600">
-            Total this Month
-          </CardTitle>
-          <DollarSign className="h-4 w-4 text-primary" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-slate-900">{formatCurrency(stats.totalMonth)}</div>
-          <p className="text-xs text-slate-500 mt-1">Current calendar month</p>
-        </CardContent>
-      </Card>
-
-      <Card className="shadow-sm border-slate-200 hover:shadow-md transition-shadow">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium text-slate-600">
-            Year to Date
-          </CardTitle>
-          <TrendingUp className="h-4 w-4 text-emerald-500" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-slate-900">{formatCurrency(stats.totalYear)}</div>
-          <p className="text-xs text-slate-500 mt-1">Total for {new Date().getFullYear()}</p>
-        </CardContent>
-      </Card>
-
-      <Card className="shadow-sm border-slate-200 hover:shadow-md transition-shadow">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium text-slate-600">
-            Contributions
-          </CardTitle>
-          <Calendar className="h-4 w-4 text-blue-500" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-slate-900">{stats.countMonth}</div>
-          <p className="text-xs text-slate-500 mt-1">Transactions this month</p>
-        </CardContent>
-      </Card>
-      
-      {/* Placeholder for active members if that data existed in stats, or another metric */}
-      <Card className="shadow-sm border-slate-200 hover:shadow-md transition-shadow bg-primary/5 border-primary/20">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium text-primary">
-            System Status
-          </CardTitle>
-          <Users className="h-4 w-4 text-primary" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-primary">Active</div>
-          <p className="text-xs text-primary/80 mt-1">Database connected</p>
-        </CardContent>
-      </Card>
+      {cards.map((card) => (
+        <Card key={card.title} className="hover-elevate">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              {card.title}
+            </CardTitle>
+            <card.icon className={`h-4 w-4 ${card.color}`} />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{card.value}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              {card.description}
+            </p>
+          </CardContent>
+        </Card>
+      ))}
     </div>
   );
 }

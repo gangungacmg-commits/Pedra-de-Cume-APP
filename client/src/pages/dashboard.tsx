@@ -18,6 +18,15 @@ export default function DashboardPage() {
   if (isLoading) return <DashboardSkeleton />;
   if (!stats) return null;
 
+  const formatCurrency = (val: number) => {
+    return (val / 100).toLocaleString('pt-AO', { 
+      style: 'currency', 
+      currency: 'AOA',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).replace('AOA', 'KZ');
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -77,7 +86,7 @@ export default function DashboardPage() {
                     <td className="px-4 py-3">{contribution.category}</td>
                     <td className="px-4 py-3 text-right font-medium">
                       {contribution.category === "VALOR" 
-                        ? `KZ ${(contribution.amount / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+                        ? formatCurrency(contribution.amount)
                         : `${contribution.materialDescription} (${contribution.quantity})`
                       }
                     </td>

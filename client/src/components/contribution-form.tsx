@@ -153,7 +153,7 @@ export function ContributionForm({ open, onOpenChange }: ContributionFormProps) 
                 name="amount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Valor (R$)</FormLabel>
+                    <FormLabel>Valor (KZ)</FormLabel>
                     <FormControl>
                       <Input 
                         type="number" 
