@@ -4,7 +4,7 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { insertMemberSchema, insertContributionSchema, insertCashSchema, type User } from "@shared/schema";
+import { insertMemberSchema, insertContributionSchema, insertCashSchema, insertUserSchema, type User } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -65,6 +65,24 @@ export async function registerRoutes(
   });
   app.delete("/api/config/expense-types/:id", checkRole(["admin"]), async (req, res) => {
     await storage.deleteExpenseType(Number(req.params.id));
+    res.sendStatus(200);
+  });
+
+  // === Users ===
+  app.get("/api/users", checkRole(["admin"]), async (req, res) => {
+    res.json(await storage.getUsers());
+  });
+  app.put("/api/users/:id", checkRole(["admin"]), async (req, res) => {
+    try {
+      const input = insertUserSchema.partial().parse(req.body);
+      res.json(await storage.updateUser(Number(req.params.id), input));
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      throw err;
+    }
+  });
+  app.delete("/api/users/:id", checkRole(["admin"]), async (req, res) => {
+    await storage.deleteUser(Number(req.params.id));
     res.sendStatus(200);
   });
 

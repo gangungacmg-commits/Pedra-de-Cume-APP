@@ -10,6 +10,7 @@ import Members from "@/pages/members";
 import Contributions from "@/pages/contributions";
 import Reports from "@/pages/reports";
 import CashPage from "@/pages/cash";
+import UsersPage from "@/pages/users";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 import MemberTypesConfig from "@/pages/config/member-types";
@@ -57,6 +58,7 @@ function Router() {
           <PrivateRoute path="/contributions" component={Contributions} roles={["admin", "tesouraria", "viewer"]} />
           <PrivateRoute path="/cash" component={CashPage} roles={["admin", "tesouraria", "viewer"]} />
           <PrivateRoute path="/reports" component={Reports} />
+          <PrivateRoute path="/users" component={UsersPage} roles={["admin"]} />
           <PrivateRoute path="/config/member-types" component={MemberTypesConfig} roles={["admin"]} />
           <PrivateRoute path="/config/pastores" component={PastoresConfig} roles={["admin"]} />
           <PrivateRoute path="/config/officios" component={OfficiosConfig} roles={["admin"]} />

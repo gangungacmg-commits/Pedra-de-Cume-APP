@@ -16,12 +16,12 @@ import {
   HandCoins, 
   FileText, 
   LogOut,
-  Settings,
   UserCog,
   ShieldCheck,
   Building,
   Wallet,
-  Receipt
+  Receipt,
+  Users2
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -40,6 +40,7 @@ export function AppSidebar() {
   ];
 
   const configItems = [
+    { title: "Utilizadores", icon: Users2, url: "/users", roles: ["admin"] },
     { title: "Tipos de Membros", icon: UserCog, url: "/config/member-types", roles: ["admin"] },
     { title: "Pastores", icon: ShieldCheck, url: "/config/pastores", roles: ["admin"] },
     { title: "Ofícios", icon: Building, url: "/config/officios", roles: ["admin"] },

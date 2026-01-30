@@ -5,10 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Search, Loader2, ArrowUpCircle, ArrowDownCircle } from "lucide-react";
+import { Plus, Loader2, ArrowUpCircle, ArrowDownCircle } from "lucide-react";
 import { useState } from "react";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertCashSchema, ExpenseType } from "@shared/schema";
@@ -39,7 +38,8 @@ export default function CashPage() {
   const mutation = useMutation({
     mutationFn: async (data: any) => {
       const payload = { ...data, amount: Math.round(parseFloat(data.amount.toString()) * 100) };
-      await apiRequest("POST", "/api/cash", payload);
+      const res = await apiRequest("POST", "/api/cash", payload);
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/cash"] });
@@ -51,6 +51,15 @@ export default function CashPage() {
   });
 
   if (isLoading) return <Loader2 className="h-8 w-8 animate-spin mx-auto mt-20" />;
+
+  const formatCurrency = (val: number) => {
+    return (val / 100).toLocaleString('pt-AO', { 
+      style: 'currency', 
+      currency: 'AOA',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).replace('AOA', 'KZ');
+  };
 
   return (
     <div className="space-y-6">
@@ -160,7 +169,7 @@ export default function CashPage() {
           <CardContent className="pt-6">
             <div className="text-sm font-medium text-muted-foreground uppercase">Saldo em Caixa</div>
             <div className="text-2xl font-bold mt-1">
-              KZ {(stats?.cashBalance / 100 || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              {formatCurrency(stats?.cashBalance || 0)}
             </div>
           </CardContent>
         </Card>
@@ -192,7 +201,7 @@ export default function CashPage() {
                   <TableCell className="font-medium">{t.description}</TableCell>
                   <TableCell>{t.expenseType?.name || "-"}</TableCell>
                   <TableCell className="text-right font-bold">
-                    KZ {(t.amount / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {formatCurrency(t.amount)}
                   </TableCell>
                 </TableRow>
               ))}
