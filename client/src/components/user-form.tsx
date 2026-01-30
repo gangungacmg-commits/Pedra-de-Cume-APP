@@ -71,7 +71,8 @@ export function UserForm({ open, onOpenChange, userToEdit }: UserFormProps) {
   const mutation = useMutation({
     mutationFn: async (data: any) => {
       const method = userToEdit ? "PUT" : "POST";
-      const url = userToEdit ? `/api/users/${userToEdit.id}` : "/api/register";
+      // Use /api/users for admins, or /api/register if you were implementing public registration
+      const url = userToEdit ? `/api/users/${userToEdit.id}` : "/api/users";
       const res = await apiRequest(method, url, data);
       return res.json();
     },

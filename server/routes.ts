@@ -72,6 +72,15 @@ export async function registerRoutes(
   app.get("/api/users", checkRole(["admin"]), async (req, res) => {
     res.json(await storage.getUsers());
   });
+  app.post("/api/users", checkRole(["admin"]), async (req, res) => {
+    try {
+      const input = insertUserSchema.parse(req.body);
+      res.status(201).json(await storage.createUser(input));
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      throw err;
+    }
+  });
   app.put("/api/users/:id", checkRole(["admin"]), async (req, res) => {
     try {
       const input = insertUserSchema.partial().parse(req.body);
@@ -165,7 +174,12 @@ export async function registerRoutes(
 
   app.post("/api/cash", checkRole(["admin", "tesouraria"]), async (req, res) => {
     try {
-      const input = insertCashSchema.parse({ ...req.body, userId: (req.user as User).id });
+      const amountInCents = Math.round(parseFloat(req.body.amount) * 100);
+      const input = insertCashSchema.parse({ 
+        ...req.body, 
+        amount: amountInCents,
+        userId: (req.user as User).id 
+      });
       res.status(201).json(await storage.createCashTransaction(input));
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });

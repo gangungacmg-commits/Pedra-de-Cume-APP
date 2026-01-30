@@ -29,6 +29,27 @@ async function comparePasswords(supplied: string, stored: string) {
 }
 
 export function setupAuth(app: Express) {
+  // Add register endpoint
+  app.post("/api/register", async (req, res) => {
+    try {
+      const { username, password, fullName, role } = req.body;
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(400).json({ message: "Utilizador já existe" });
+      }
+      const hashedPassword = await hashPassword(password);
+      const user = await storage.createUser({
+        username,
+        password: hashedPassword,
+        fullName,
+        role: role || "viewer",
+      });
+      res.status(201).json(user);
+    } catch (err) {
+      res.status(500).json({ message: "Erro ao criar utilizador" });
+    }
+  });
+
   const sessionSettings: session.SessionOptions = {
     secret: process.env.SESSION_SECRET || "church_secret_key",
     resave: false,

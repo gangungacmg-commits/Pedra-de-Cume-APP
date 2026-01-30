@@ -37,8 +37,8 @@ export default function CashPage() {
 
   const mutation = useMutation({
     mutationFn: async (data: any) => {
-      const payload = { ...data, amount: Math.round(parseFloat(data.amount.toString()) * 100) };
-      const res = await apiRequest("POST", "/api/cash", payload);
+      // Send raw value, backend will convert to cents
+      const res = await apiRequest("POST", "/api/cash", data);
       return res.json();
     },
     onSuccess: () => {
