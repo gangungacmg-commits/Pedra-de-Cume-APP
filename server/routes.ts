@@ -168,6 +168,7 @@ export async function registerRoutes(
       startDate: req.query.startDate as string,
       endDate: req.query.endDate as string,
       type: req.query.type as string,
+      expenseTypeId: req.query.expenseTypeId ? Number(req.query.expenseTypeId) : undefined,
     };
     res.json(await storage.getCashTransactions(filters));
   });

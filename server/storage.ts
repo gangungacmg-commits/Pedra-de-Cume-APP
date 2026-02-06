@@ -46,7 +46,7 @@ export interface IStorage {
   createExpenseType(data: any): Promise<ExpenseType>;
   deleteExpenseType(id: number): Promise<void>;
 
-  getCashTransactions(filters?: { startDate?: string; endDate?: string; type?: string }): Promise<any[]>;
+  getCashTransactions(filters?: { startDate?: string; endDate?: string; type?: string; expenseTypeId?: number }): Promise<any[]>;
   createCashTransaction(data: InsertCash): Promise<Cash>;
 }
 
@@ -179,11 +179,12 @@ export class DatabaseStorage implements IStorage {
   async createExpenseType(data: any): Promise<ExpenseType> { const [res] = await db.insert(expenseTypes).values(data).returning(); return res; }
   async deleteExpenseType(id: number): Promise<void> { await db.delete(expenseTypes).where(eq(expenseTypes.id, id)); }
 
-  async getCashTransactions(filters?: { startDate?: string; endDate?: string; type?: string }): Promise<any[]> {
+  async getCashTransactions(filters?: { startDate?: string; endDate?: string; type?: string; expenseTypeId?: number }): Promise<any[]> {
     const conditions = [];
     if (filters?.startDate) conditions.push(gte(cash.date, filters.startDate));
     if (filters?.endDate) conditions.push(lte(cash.date, filters.endDate));
-    if (filters?.type) conditions.push(eq(cash.type, filters.type as any));
+    if (filters?.type && filters.type !== "all") conditions.push(eq(cash.type, filters.type as any));
+    if (filters?.expenseTypeId && filters.expenseTypeId !== 0) conditions.push(eq(cash.expenseTypeId, filters.expenseTypeId));
 
     return await db.query.cash.findMany({
       where: conditions.length ? and(...conditions) : undefined,
