@@ -63,6 +63,16 @@ export default function ReportsPage() {
     ?.filter(c => c.category === "VALOR")
     .reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
 
+  // Material summary
+  const materialSummary = contributions
+    ?.filter(c => c.category === "MATERIAL")
+    .reduce((acc: Record<string, number>, c) => {
+      const desc = c.materialDescription || "Sem descrição";
+      const qty = parseFloat(c.quantity || "0") || 0;
+      acc[desc] = (acc[desc] || 0) + qty;
+      return acc;
+    }, {});
+
   const totalCashIncome = cashTransactions
     ?.filter(t => t.type === "INCOME")
     .reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
@@ -181,6 +191,24 @@ export default function ReportsPage() {
               </CardContent>
             </Card>
           </div>
+
+          {materialSummary && Object.keys(materialSummary).length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Resumo de Materiais</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                  {Object.entries(materialSummary).map(([desc, qty]) => (
+                    <div key={desc} className="border rounded-md p-3">
+                      <div className="text-xs text-muted-foreground truncate" title={desc}>{desc}</div>
+                      <div className="text-lg font-bold">{qty as number} un</div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardContent className="pt-6">
