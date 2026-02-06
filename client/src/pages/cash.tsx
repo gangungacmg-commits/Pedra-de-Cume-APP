@@ -37,11 +37,12 @@ export default function CashPage() {
 
   const mutation = useMutation({
     mutationFn: async (data: any) => {
-      // Send raw value, backend will convert to cents
-      // For EXPENSE type, ensure expenseTypeId is sent
+      // Backend expects 'amount' in cents (integer)
+      // and 'expenseTypeId' to be an integer if present
       const payload = {
         ...data,
-        expenseTypeId: data.type === "EXPENSE" ? Number(data.expenseTypeId) : null
+        amount: Math.round(data.amount * 100),
+        expenseTypeId: data.type === "EXPENSE" && data.expenseTypeId ? Number(data.expenseTypeId) : null
       };
       const res = await apiRequest("POST", "/api/cash", payload);
       return res.json();

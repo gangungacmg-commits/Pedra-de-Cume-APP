@@ -175,10 +175,8 @@ export async function registerRoutes(
 
   app.post("/api/cash", checkRole(["admin", "tesouraria"]), async (req, res) => {
     try {
-      const amountInCents = Math.round(parseFloat(req.body.amount) * 100);
       const input = insertCashSchema.parse({ 
         ...req.body, 
-        amount: amountInCents,
         userId: (req.user as User).id 
       });
       res.status(201).json(await storage.createCashTransaction(input));
