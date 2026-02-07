@@ -179,10 +179,14 @@ export async function registerRoutes(
         ...req.body, 
         userId: (req.user as User).id 
       });
-      res.status(201).json(await storage.createCashTransaction(input));
+      const transaction = await storage.createCashTransaction(input);
+      res.status(201).json(transaction);
     } catch (err) {
-      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
-      throw err;
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Erro ao criar transação de caixa:", err);
+      res.status(500).json({ message: "Erro interno ao salvar transação" });
     }
   });
 

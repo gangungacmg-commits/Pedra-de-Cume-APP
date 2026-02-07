@@ -25,11 +25,11 @@ export default function CashPage() {
   const form = useForm({
     resolver: zodResolver(insertCashSchema),
     defaultValues: {
-      type: "INCOME",
+      type: "INCOME" as const,
       description: "",
       amount: 0,
       date: new Date().toISOString().split("T")[0],
-      expenseTypeId: undefined as any,
+      expenseTypeId: undefined,
     }
   });
 
@@ -37,12 +37,13 @@ export default function CashPage() {
 
   const mutation = useMutation({
     mutationFn: async (data: any) => {
-      // Backend expects 'amount' in cents (integer)
-      // and 'expenseTypeId' to be an integer if present
+      // O backend espera o valor em centavos
       const payload = {
-        ...data,
+        type: data.type,
+        description: data.description,
         amount: Math.round(data.amount * 100),
-        expenseTypeId: data.type === "EXPENSE" && data.expenseTypeId ? Number(data.expenseTypeId) : null
+        date: data.date,
+        expenseTypeId: data.type === "EXPENSE" ? (data.expenseTypeId ? Number(data.expenseTypeId) : null) : null
       };
       const res = await apiRequest("POST", "/api/cash", payload);
       return res.json();
