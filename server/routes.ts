@@ -175,14 +175,18 @@ export async function registerRoutes(
 
   app.post("/api/cash", checkRole(["admin", "tesouraria"]), async (req, res) => {
     try {
-      const input = insertCashSchema.parse({ 
-        ...req.body, 
-        userId: (req.user as User).id 
-      });
+      console.log("Recebendo transação de caixa:", req.body);
+      const data = {
+        ...req.body,
+        userId: (req.user as User).id
+      };
+      const input = insertCashSchema.parse(data);
       const transaction = await storage.createCashTransaction(input);
+      console.log("Transação salva com sucesso:", transaction);
       res.status(201).json(transaction);
     } catch (err) {
       if (err instanceof z.ZodError) {
+        console.error("Erro de validação Zod:", err.errors);
         return res.status(400).json({ message: err.errors[0].message });
       }
       console.error("Erro ao criar transação de caixa:", err);

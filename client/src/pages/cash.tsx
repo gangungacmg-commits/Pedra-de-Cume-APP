@@ -123,7 +123,18 @@ export default function CashPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Valor (KZ)</FormLabel>
-                      <FormControl><Input type="number" step="0.01" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          step="0.01" 
+                          {...field} 
+                          value={field.value || ""}
+                          onChange={e => {
+                            const val = e.target.value === "" ? 0 : parseFloat(e.target.value);
+                            field.onChange(val);
+                          }} 
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
