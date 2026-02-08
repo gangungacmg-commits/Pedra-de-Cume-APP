@@ -37,15 +37,21 @@ export default function CashPage() {
 
   const mutation = useMutation({
     mutationFn: async (data: any) => {
-      // O backend espera o valor em centavos
+      // O backend espera o valor em centavos (integer)
       const payload = {
         type: data.type,
         description: data.description,
-        amount: Math.round(data.amount * 100),
+        amount: Math.round(Number(data.amount) * 100),
         date: data.date,
         expenseTypeId: data.type === "EXPENSE" ? (data.expenseTypeId ? Number(data.expenseTypeId) : null) : null
       };
+      
+      console.log("Enviando payload:", payload);
       const res = await apiRequest("POST", "/api/cash", payload);
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Erro ao salvar transação");
+      }
       return res.json();
     },
     onSuccess: () => {
@@ -54,6 +60,14 @@ export default function CashPage() {
       toast({ title: "Sucesso", description: "Transação registrada com sucesso." });
       setOpen(false);
       form.reset();
+    },
+    onError: (error: Error) => {
+      console.error("Erro na mutação:", error);
+      toast({ 
+        title: "Erro", 
+        description: error.message,
+        variant: "destructive" 
+      });
     }
   });
 
