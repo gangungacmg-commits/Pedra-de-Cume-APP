@@ -9,9 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { z } from "zod";
+import { useState, useMemo } from "react";
 
 interface ContributionFormProps {
   open: boolean;
@@ -30,6 +31,15 @@ const formSchema = insertContributionSchema.extend({
 export function ContributionForm({ open, onOpenChange }: ContributionFormProps) {
   const { toast } = useToast();
   const { data: members } = useQuery<Member[]>({ queryKey: ["/api/members"] });
+  const [memberSearch, setMemberSearch] = useState("");
+
+  const filteredMembers = useMemo(() => {
+    if (!members) return [];
+    if (!memberSearch) return members;
+    return members.filter(m => 
+      m.fullName.toLowerCase().includes(memberSearch.toLowerCase())
+    );
+  }, [members, memberSearch]);
 
   const form = useForm({
     resolver: zodResolver(formSchema),
@@ -65,12 +75,18 @@ export function ContributionForm({ open, onOpenChange }: ContributionFormProps) 
       queryClient.invalidateQueries({ queryKey: ["/api/contributions"] });
       toast({ title: "Sucesso", description: "Contribuição registrada com sucesso." });
       form.reset();
+      setMemberSearch("");
       onOpenChange(false);
     }
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(val) => {
+      if (!val) {
+        setMemberSearch("");
+      }
+      onOpenChange(val);
+    }}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Nova Contribuição</DialogTitle>
@@ -81,20 +97,41 @@ export function ContributionForm({ open, onOpenChange }: ContributionFormProps) 
               control={form.control}
               name="memberId"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="flex flex-col">
                   <FormLabel>Membro</FormLabel>
-                  <Select onValueChange={(v) => field.onChange(parseInt(v))} value={field.value?.toString()}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione um membro" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {members?.map((m) => (
-                        <SelectItem key={m.id} value={m.id.toString()}>{m.fullName}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="space-y-2">
+                    <div className="relative">
+                      <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Pesquisar membro..."
+                        className="pl-8"
+                        value={memberSearch}
+                        onChange={(e) => setMemberSearch(e.target.value)}
+                      />
+                    </div>
+                    <Select 
+                      onValueChange={(v) => field.onChange(parseInt(v))} 
+                      value={field.value?.toString()}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o membro filtrado" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {filteredMembers.map((m) => (
+                          <SelectItem key={m.id} value={m.id.toString()}>
+                            {m.fullName}
+                          </SelectItem>
+                        ))}
+                        {filteredMembers.length === 0 && (
+                          <div className="p-2 text-sm text-muted-foreground text-center">
+                            Nenhum membro encontrado
+                          </div>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
