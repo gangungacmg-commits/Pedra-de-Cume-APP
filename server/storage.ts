@@ -152,6 +152,17 @@ export class DatabaseStorage implements IStorage {
       value: sql<number>`sum(${contributions.amount})`
     }).from(contributions).where(eq(contributions.category, 'VALOR')).groupBy(contributions.type);
 
+    const materialCount = await db.select({
+      count: sql<number>`count(*)`
+    }).from(contributions).where(eq(contributions.category, 'MATERIAL'));
+
+    const materialByType = await db.select({
+      name: contributions.materialDescription,
+      value: sql<number>`sum(${sql`CAST(NULLIF(${contributions.quantity}, '') AS INTEGER)`})`
+    }).from(contributions)
+      .where(eq(contributions.category, 'MATERIAL'))
+      .groupBy(contributions.materialDescription);
+
     return {
       totalMonth: Number(monthlyResult[0]?.sum || 0),
       countMonth: Number(monthlyResult[0]?.count || 0),
@@ -159,7 +170,9 @@ export class DatabaseStorage implements IStorage {
       cashBalance,
       recentContributions: recent,
       monthlyData: monthlyDataRaw.map(d => ({ name: d.month, total: Number(d.total) })),
-      byTypeData: byTypeDataRaw.map(d => ({ name: d.type, value: Number(d.value) }))
+      byTypeData: byTypeDataRaw.map(d => ({ name: d.type, value: Number(d.value) })),
+      materialCount: Number(materialCount[0]?.count || 0),
+      materialByType: materialByType.map(d => ({ name: d.name || 'Outros', value: Number(d.value) }))
     };
   }
 

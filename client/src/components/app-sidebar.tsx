@@ -21,7 +21,8 @@ import {
   Building,
   Wallet,
   Receipt,
-  Users2
+  Users2,
+  BarChart3
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -33,8 +34,9 @@ export function AppSidebar() {
 
   const menuItems = [
     { title: "Dashboard", icon: LayoutDashboard, url: "/" },
+    { title: "Contribuições", icon: BarChart3, url: "/contributions-dashboard" },
     { title: "Membros", icon: Users, url: "/members", roles: ["admin", "secretaria", "viewer"] },
-    { title: "Contribuições", icon: HandCoins, url: "/contributions", roles: ["admin", "tesouraria", "viewer"] },
+    { title: "Reg. Contribuições", icon: HandCoins, url: "/contributions", roles: ["admin", "tesouraria", "viewer"] },
     { title: "Caixa", icon: Wallet, url: "/cash", roles: ["admin", "tesouraria", "viewer"] },
     { title: "Relatórios", icon: FileText, url: "/reports", roles: ["admin", "secretaria", "tesouraria", "viewer"] },
   ];

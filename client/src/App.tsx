@@ -10,6 +10,7 @@ import Members from "@/pages/members";
 import Contributions from "@/pages/contributions";
 import Reports from "@/pages/reports";
 import CashPage from "@/pages/cash";
+import ContributionsDashboard from "@/pages/contributions-dashboard";
 import UsersPage from "@/pages/users";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
@@ -54,6 +55,7 @@ function Router() {
             {user ? <Dashboard /> : <Login />}
           </Route>
           <PrivateRoute path="/" component={Dashboard} />
+          <PrivateRoute path="/contributions-dashboard" component={ContributionsDashboard} />
           <PrivateRoute path="/members" component={Members} roles={["admin", "secretaria", "viewer"]} />
           <PrivateRoute path="/contributions" component={Contributions} roles={["admin", "tesouraria", "viewer"]} />
           <PrivateRoute path="/cash" component={CashPage} roles={["admin", "tesouraria", "viewer"]} />

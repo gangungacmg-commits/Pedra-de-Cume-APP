@@ -151,4 +151,6 @@ export type DashboardStats = {
   recentContributions: ContributionWithMember[];
   monthlyData: { name: string; total: number }[];
   byTypeData: { name: string; value: number }[];
+  materialCount: number;
+  materialByType: { name: string; value: number }[];
 };
