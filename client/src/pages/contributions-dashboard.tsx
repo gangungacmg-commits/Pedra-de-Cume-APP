@@ -41,13 +41,21 @@ export default function ContributionsDashboard() {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total de Contribuições</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatUnit(stats.countMonth)}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Arrecadado Mensal</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(stats.totalMonth)}</div>
           </CardContent>
         </Card>
         <Card>
@@ -188,8 +196,8 @@ function DashboardSkeleton() {
         </div>
         <Skeleton className="h-10 w-40" />
       </div>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {[1, 2, 3].map(i => <Skeleton key={i} className="h-32" />)}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-32" />)}
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
         <Skeleton className="col-span-4 h-[400px]" />
